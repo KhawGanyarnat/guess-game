@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ทายเลขลับปีใหม่</title>
+<meta name="claude:search" content="เกมงานปีใหม่ ทายเลขลับ 1-100 แบบเรียลไทม์ ผู้เล่นกรอกชื่อ หมุนวงล้อสุ่มลำดับ แล้วผลัดกันกดเลขทีละคน คนทายถูกได้รางวัล รวม 60 รางวัล มีจอทีวีพร้อม QR หน้าแอดมิน สถิติ เสียงและเพลง ธีมฟ้าพาสเทล สายรุ้ง ก้อนเมฆ บ้านเห็ด A turn-based higher or lower number guessing party game with a spinning wheel.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--navy:#23386b;--pink:#ff7fa8;--card:#fffdf8;--soft:#4c6291}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{font-size:16px}
+body{margin:0;min-height:100vh;background:#bfe6fb;color:var(--navy);font:500 1rem/1.5 Mali,"Leelawadee UI",Tahoma,sans-serif;overflow-x:clip}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+main{max-width:640px;margin:auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(90px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:grid;gap:.9rem;grid-template-columns:minmax(0,1fr)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem}
+h1{font-size:clamp(1.7rem,7vw,2.2rem);line-height:1.2;margin:0;flex:1 1 auto}
+h2{font-size:1.15rem;margin:0 0 .5rem}
+p{margin:0}
+#prize{background:var(--navy);color:#fff;font-weight:700;border-radius:99px;padding:.25rem .9rem}
+#net{flex:1 1 100%;font-size:.88rem}
+.tools{display:flex;gap:.5rem}
+.card,details{background:var(--card);border:3px solid var(--navy);border-radius:1.2rem;padding:.9rem 1rem}
+button,input,select{font:600 1rem Mali,"Leelawadee UI",sans-serif;color:var(--navy);min-height:2.75rem;border:2.5px solid var(--navy);border-radius:.8rem;padding:.2rem .9rem;background:#fff}
+input,select{width:100%;font-size:max(16px,1rem)}
+button{cursor:pointer}
+button.main{background:#ffd95c;font-size:1.15rem;font-weight:700;width:100%;min-height:3.2rem;box-shadow:0 4px 0 var(--navy)}
+button.warn{background:#ffe3ea}
+button.sure{background:#c3224f;color:#fff}
+button:disabled{cursor:default;opacity:.55}
+:focus-visible{outline:3px solid #c3224f;outline-offset:2px}
+.row{display:flex;gap:.6rem}.row button{flex:none}
+#side,#left{display:grid;gap:.9rem;align-content:start}
+#say{text-align:center;font-size:1.15rem;line-height:1.45}
+#say p:nth-child(1){font-size:1.4rem;font-weight:700}
+#say .left{font-size:2rem;font-weight:700;line-height:1.25}
+#say .turn{margin-top:.4rem;font-size:1.3rem;font-weight:700;border-radius:.8rem;padding:.3rem;background:#e5f4fd}
+#say .turn.you{background:var(--pink);color:#3b0a1c}
+#order{display:flex;flex-wrap:wrap;gap:.4rem;list-style:none;margin:0;padding:0}
+#order li{border:2px solid var(--navy);border-radius:99px;padding:.1rem .8rem;background:#fff;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#order li.on{background:var(--pink);color:#3b0a1c}
+#board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(3px,.7vw,.5rem);padding:clamp(6px,1.6vw,.9rem);width:100%}
+#board button{aspect-ratio:1;line-height:1;min-height:0;padding:0;border-width:2px;border-radius:28%;font-size:clamp(.8rem,3.4vw,1.15rem);font-weight:700;background:var(--c);opacity:1}
+#board button.cut{background:none;border-color:#0000;color:#7f8fb0;font-weight:500}
+#board button.hit{text-decoration:line-through;color:var(--navy)}
+#board button.win{background:#ffd23f;border-color:var(--navy);color:var(--navy);transform:scale(1.35);z-index:1;box-shadow:0 0 0 4px #fff}
+#board.mine button:not(:disabled):hover{transform:scale(1.1)}
+#board:not(.mine) button:not(.cut):not(.win){filter:saturate(.55)}
+summary{font-weight:700;cursor:pointer;min-height:1.8rem}
+details{padding:.6rem 1rem}
+details .body{padding-top:.4rem;max-height:46vh;overflow:auto}
+.body p{border-top:1px solid #23386b2e;padding:.35rem 0}
+table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:.3rem .2rem;border-top:1px solid #23386b2e}th{border:0;font-size:.9rem}td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere}
+#admin,#gate,#join{display:grid;gap:.6rem}
+#people{display:flex;flex-wrap:wrap;gap:.4rem}
+#people button{min-height:2.75rem;font-size:.9rem}
+#qr{text-align:center}#qrbox svg{display:block;width:min(100%,11rem);height:auto;margin:auto}
+.err{color:#a8133f;font-weight:600}
+footer{text-align:center;font-weight:600}
+nav a{color:var(--navy);display:inline-block;padding:.6rem}
+#wheel{position:fixed;inset:0;z-index:5;background:#bfe6fbf2;display:grid;place-content:center;justify-items:center;gap:1rem;padding:1rem;text-align:center}
+#wheel .rim{position:relative;width:min(76vw,56vh);aspect-ratio:1}
+#wheel svg{width:100%;height:100%;display:block;overflow:visible}
+#wheel .rim::after{content:"";position:absolute;left:50%;top:-.6rem;transform:translateX(-50%);border:1rem solid #0000;border-top:1.9rem solid #c3224f;border-bottom:0}
+#picked{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;max-width:min(90vw,50rem);min-height:2.2rem;font-weight:700}
+#picked span{background:#fff;border:2px solid var(--navy);border-radius:99px;padding:.1rem .8rem}
+.bit{position:fixed;top:-20px;width:12px;height:18px;z-index:6;pointer-events:none;animation:fall 3s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(700deg)}}
+@media(max-width:759.9px){#side{display:contents}header{order:-2}#join,#gate{order:-1}}
+@media(min-width:760px){
+ html{font-size:clamp(15px,2vmin,48px)}
+ main{max-width:none;padding-inline:max(2.5vw,env(safe-area-inset-left));grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:1rem 1.6rem}
+ header,footer{grid-column:1/-1}h1{font-size:2.2rem}#net{flex:0 1 auto}
+ #board{max-width:calc(100vh - 7.5rem);justify-self:end}
+ #board button{font-size:1.15rem}
+}
+@media(min-width:760px) and (orientation:portrait){html{font-size:clamp(16px,2.2vmin,48px)}}
+.tv footer{display:none}.tv main{padding-bottom:1rem}
+.tv #say{font-size:1.4rem}.tv #say p:nth-child(1){font-size:1.8rem}.tv #say .left{font-size:2.8rem}.tv #say .turn{font-size:1.8rem}
+@media(prefers-reduced-motion:reduce){.bit{display:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg id="sky" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#9fd6f7"/><stop offset="1" stop-color="#e9f8ff"/></linearGradient>
+<g id="cl"><path d="M0 60a34 34 0 0 1 40-44 50 50 0 0 1 92-8 40 40 0 0 1 62 34 26 26 0 0 1-4 52H20A24 24 0 0 1 0 60" fill="#fff"/></g>
+<path id="st" d="m0-16 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z" fill="#ffe07a"/>
+<g id="mu"><path d="M-34 0q-6 74 0 96h68q6-22 0-96z" fill="#fff3dc"/><path d="M8 0h26q6 74 0 96H8z" fill="#f2dcb8"/><path d="M-14 96V62a14 14 0 0 1 28 0v34z" fill="#a8653f"/><path d="M-88 6Q-70-92 0-92T88 6Q0 34-88 6" fill="#ff7f8f"/><path d="M30-86Q78-66 88 6 66 16 40 18 66-34 30-86" fill="#e9607a"/><circle cx="-38" cy="-26" r="14" fill="#fff"/><circle cx="6" cy="-58" r="12" fill="#fff"/><circle cx="34" cy="-14" r="13" fill="#fff"/></g></defs>
+<path fill="url(#g)" d="M0 0h1600v1000H0z"/>
+<g fill="none" stroke-width="34"><circle cx="800" cy="960" r="760" stroke="#ffb3c4"/><circle cx="800" cy="960" r="726" stroke="#ffd3a6"/><circle cx="800" cy="960" r="692" stroke="#fff0a8"/><circle cx="800" cy="960" r="658" stroke="#c3efc0"/><circle cx="800" cy="960" r="624" stroke="#a9d5fb"/><circle cx="800" cy="960" r="590" stroke="#d5c3f5"/></g>
+<use href="#cl" x="90" y="130"/><use href="#cl" x="1290" y="90"/><use href="#cl" x="620" y="60"/><use href="#cl" x="1050" y="330"/><use href="#cl" x="330" y="420"/>
+<use href="#st" x="420" y="110"/><use href="#st" x="1180" y="200"/><use href="#st" x="60" y="330"/><use href="#st" x="1520" y="330"/><use href="#st" x="900" y="230"/>
+<path d="M0 860q300-150 700-40t900-60v240H0z" fill="#bfe8b4"/><use href="#mu" x="250" y="760"/><use href="#mu" x="1330" y="730"/><path d="M0 930q420-110 820-20t780-50v140H0z" fill="#95d69a"/><use href="#mu" x="800" y="850"/><path d="M0 975q500-60 900-10t700-20v55H0z" fill="#74c284"/>
+</svg>
+<main>
+<header><h1>ทายเลขลับปีใหม่</h1><span id="prize">รางวัลที่ 1 / 60</span>
+<div class="tools"><button id="fxBtn" type="button" aria-pressed="false">เปิดเสียง</button><button id="muBtn" type="button" aria-pressed="false">เปิดเพลง</button></div>
+<p id="net" role="status">กำลังเชื่อมต่อ…</p></header>
+<div id="left"><section id="board" class="card" aria-label="เลข 1 ถึง 100"></section></div>
+<div id="side">
+ <form id="join" class="card" hidden><h2>กรอกชื่อเพื่อเข้าเล่น</h2><div class="row"><input id="name" maxlength="20" placeholder="ชื่อเล่น" aria-label="ชื่อเล่น" autocomplete="off"><button id="joinBtn">เข้าเล่น</button></div><p id="joinMsg" class="err" role="status"></p></form>
+ <form id="gate" class="card" hidden><h2>หน้าแอดมิน</h2><div class="row"><input id="pin" type="password" inputmode="numeric" placeholder="รหัสแอดมิน" aria-label="รหัสแอดมิน" autocomplete="off"><button>เข้า</button></div><p id="gateMsg" class="err" role="status"></p></form>
+ <section id="say" class="card" aria-live="polite"></section>
+ <ol id="order"></ol>
+ <button id="start" class="main" type="button" hidden>หมุนวงล้อ</button>
+ <button id="skip" type="button" hidden>ข้ามตานี้</button>
+ <p id="err" class="err" role="status" hidden></p>
+ <section id="admin" class="card" hidden><h2>แอดมิน</h2>
+  <label for="as">ดูหน้าจอและเล่นแทน</label><select id="as"></select>
+  <form id="addForm" class="row"><input id="addName" maxlength="20" placeholder="เพิ่มผู้เล่นที่ไม่มีมือถือ" aria-label="ชื่อผู้เล่นใหม่" autocomplete="off"><button>เพิ่ม</button></form>
+  <p>แตะชื่อเพื่อเอาออกจากห้อง</p><div id="people"></div>
+  <button id="redo" class="warn" type="button">Reset ตานี้</button>
+  <button id="wipe" class="warn" type="button">Reset ลบประวัติทั้งหมด</button></section>
+ <section id="qr" class="card" hidden><h2>สแกนเข้าเล่น</h2><div id="qrbox"></div></section>
+ <details><summary>ประวัติการทาย</summary><div class="body" id="hist"></div></details>
+ <details><summary id="winSum">ผู้ได้รางวัล</summary><div class="body" id="wins"></div></details>
+ <details><summary>สถิติ</summary><div class="body"><table><thead><tr><th>ชื่อ</th><th>เล่น</th><th>ชนะ</th><th>อัตราชนะ</th></tr></thead><tbody id="stats"></tbody></table></div></details>
+</div>
+<footer>31 ธ.ค. 2026 · 17:00 น. · บ้านคุ้มภู<nav id="nav" hidden><a href="#play">หน้าผู้เล่น</a><a href="#tv">จอทีวี</a><a href="#admin">แอดมิน</a></nav></footer>
+</main>
+<div id="wheel" hidden><h2>หมุนวงล้อสุ่มลำดับ</h2><div class="rim"><svg id="disc" viewBox="-100 -100 200 200"></svg></div><div id="picked"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+// ===== ตั้งค่า =====
+const DB_URL = "https://happy-new-year-2027-76af6-default-rtdb.asia-southeast1.firebasedatabase.app"; // Firebase Database URL
+const ADMIN_PIN = "1234";     // รหัสหน้าแอดมิน
+const PRIZES = 60;            // จำนวนรางวัล = จำนวนรอบ (ครบแล้วแอดมินเพิ่มต่อทีละรางวัลได้)
+const CLAUDE_LINK = "https://claude.ai/artifact/BxVXLD2dUmWaZaMz3rkCQ6";
+const SKIP_AFTER = 30000;     // ผู้เล่นคนอื่นกดข้ามตาได้เมื่อเงียบเกินนี้ (ms)
+// ==================
+const $=i=>document.getElementById(i);
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const PASTEL=['#ffc2d1','#ffd6b0','#fff0a8','#cdf0c4','#b9e6f7','#c4d3fb','#dccbf8','#ffc9ea','#ffe0c2','#d3f2e4'];
+let S={game:null,players:{},wins:{}},store=null,ready=false,me='',admin=false,busy=false,error='';
+let lastSpin,lastTurn='',turnAt=0,spinning=0,shown='',confirmName='';
+const view=()=>{const h=location.hash.slice(1);if(['tv','admin','play'].includes(h))return h;const q=new URLSearchParams(location.search).get('view');return q==='tv'||q==='admin'?q:'play'};
+
+// ---------- game rules ----------
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+function hash(s,h=2166136261){for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)}h^=h>>>16;h=Math.imul(h,2246822507);h^=h>>>13;h=Math.imul(h,3266489909);return(h^h>>>16)>>>0}
+const secret=id=>hash(id)%100+1;                 // เลขลับคำนวณจากรหัสรอบ จึงไม่มีเลขลับเก็บอยู่ในฐานข้อมูล
+const keyOf=n=>'p'+hash(n).toString(36)+hash(n,77).toString(36);
+const clean=n=>String(n).trim().replace(/\s+/g,' ').slice(0,20);
+const roundOf=g=>{
+  if(!g||typeof g.id!=='string'||!Array.isArray(g.order))return null;
+  const order=g.order.filter(n=>typeof n==='string'&&n),turns=(Array.isArray(g.turns)?g.turns:[]).filter(t=>t&&typeof t.p==='string');
+  return order.length?{...g,prize:Number(g.prize)||1,order,turns}:null;
+};
+const names=()=>Object.values(S.players).filter(p=>p&&typeof p.name==='string').sort((a,b)=>a.at-b.at).map(p=>p.name);
+function info(g){
+  const s=secret(g.id);let lo=1,hi=100,win=null;
+  for(const t of g.turns){if(t.n===s)win=t;else if(t.n<s)lo=Math.max(lo,t.n+1);else if(t.n>s)hi=Math.min(hi,t.n-1)}
+  return{s,lo,hi,win,turn:win?'':g.order[g.turns.length%g.order.length]};
+}
+const winDoc=(g,i)=>({id:g.id,prize:g.prize,name:i.win.p,order:g.order,turns:g.turns,at:g.at});
+function results(){
+  const r=Object.values(S.wins).filter(w=>w&&typeof w.name==='string'&&Array.isArray(w.order)),g=roundOf(S.game),i=g&&info(g);
+  if(i&&i.win&&!r.some(w=>w.id===g.id))r.push(winDoc(g,i));
+  return r.sort((a,b)=>a.prize-b.prize);
+}
+const nextPrize=()=>{const g=roundOf(S.game);return Math.max(0,g&&info(g).win?g.prize:0,...results().map(w=>w.prize))+1};
+const actor=()=>{if(view()==='tv')return'';if(view()==='admin'){const g=roundOf(S.game);return!admin?'':$('as').value||(g?info(g).turn:'')}return me};
+
+async function act(fn){
+  if(busy)return;busy=true;error='';render();
+  try{await fn()}catch(e){error=e&&e.code==='invalid_argument'?'บัญชีนี้ดูได้อย่างเดียว ให้เจ้าของเกมเปิดสิทธิ์ Contributor ก่อน':'บันทึกไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่'}
+  busy=false;render();
+}
+const guess=n=>act(async()=>{
+  const g=roundOf(S.game);if(!g||spinning)return;
+  const i=info(g),p=actor();if(i.win||!p||p!==i.turn||n<i.lo||n>i.hi)return;
+  const next={...g,turns:[...g.turns,{p,n}]},j=info(next);
+  await store.set('game',next);
+  if(j.win)await store.set('wins/w'+g.prize,winDoc(next,j));
+});
+const isBoss=()=>view()==='admin'&&admin;
+const start=()=>act(async()=>{
+  const g=roundOf(S.game),i=g&&info(g),prize=nextPrize();
+  if((g&&!i.win)||(prize>PRIZES&&!isBoss())||!names().length)return;
+  if(g&&!Object.values(S.wins).some(w=>w&&w.id===g.id))await store.set('wins/w'+g.prize,winDoc(g,i));
+  const order=names();
+  for(let a=order.length-1;a>0;a--){const b=Math.floor(Math.random()*(a+1));[order[a],order[b]]=[order[b],order[a]]}
+  await store.set('game',{id:uid(),spin:uid(),prize,order,turns:[],at:Date.now()});
+});
+const skip=()=>act(async()=>{const g=roundOf(S.game);if(!g)return;const i=info(g);if(!i.win)await store.set('game',{...g,turns:[...g.turns,{p:i.turn,skip:true}]})});
+const redo=()=>act(async()=>{
+  const g=roundOf(S.game);if(!g)return;
+  if(info(g).win)await store.del('wins/w'+g.prize);
+  await store.set('game',{...g,id:uid(),turns:[],at:Date.now()});
+});
+const wipe=()=>act(async()=>{
+  const g=roundOf(S.game);
+  if(g&&info(g).win)await store.del('game');else if(g)await store.set('game',{...g,prize:1});
+  for(const k of Object.keys(S.wins))await store.del('wins/'+k);
+});
+const addPlayer=n=>act(()=>store.set('players/'+keyOf(n),{name:n,at:Date.now()}));
+
+// ---------- storage: Claude artifact / Firebase / this device ----------
+function claudeStore(db){
+  const C={players:'partyplayers',wins:'partywins'},path=p=>p==='game'?'party/now':p.replace(/^\w+/,m=>C[m]);
+  const got=new Set(),ok=k=>{got.add(k);if(got.size===3)changed()};
+  const lost=()=>{$('net').textContent='การเชื่อมต่อขาดช่วง โหลดหน้านี้ใหม่เพื่อเล่นต่อ'};
+  db.doc('party/now').onSnapshot(d=>{if(!d.exists&&d.metadata.fromCache)return;S.game=d.exists?d.data():null;ok('g')},lost);
+  for(const k of['players','wins'])db.collection(C[k]).limit(500).onSnapshot(q=>{if(q.metadata.fromCache&&!q.docs.length)return;S[k]=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));ok(k)},lost);
+  return{set:(p,v)=>db.doc(path(p)).set(v),del:p=>db.doc(path(p)).delete()};
+}
+function firebaseStore(url){
+  const base=url.replace(/\/+$/,'')+'/guessgame';let tree={};
+  const put=(path,data)=>{
+    const k=path.split('/').filter(Boolean);if(!k.length){tree=data||{};return}
+    let o=tree;for(const s of k.slice(0,-1))o=o[s]&&typeof o[s]==='object'?o[s]:(o[s]={});
+    if(data===null)delete o[k[k.length-1]];else o[k[k.length-1]]=data;
+  };
+  const sync=()=>{S={game:tree.game||null,players:tree.players||{},wins:tree.wins||{}};changed()};
+  const open=()=>{
+    const es=new EventSource(base+'.json');
+    es.onopen=()=>{$('net').textContent='เล่นสด ทุกจอเห็นพร้อมกัน'};
+    es.addEventListener('put',e=>{const m=JSON.parse(e.data);put(m.path,m.data);sync()});
+    es.addEventListener('patch',e=>{const m=JSON.parse(e.data);for(const k in m.data)put(m.path+'/'+k,m.data[k]);sync()});
+    es.onerror=()=>{$('net').textContent='การเชื่อมต่อขาดช่วง กำลังต่อใหม่…';if(es.readyState===2)setTimeout(open,3000)};
+  };
+  open();
+  // show the change here at once (so a second tap can't repeat a turn), then save it; if saving fails, reload the real state
+  const send=async(method,p,v)=>{
+    put(p,v?JSON.parse(JSON.stringify(v)):null);sync();
+    try{const r=await fetch(`${base}/${p}.json`,{method,body:v&&JSON.stringify(v)});if(!r.ok)throw Error(r.status)}
+    catch(e){fetch(base+'.json').then(r=>r.json()).then(d=>{put('/',d);sync()}).catch(()=>{});throw e}
+  };
+  return{set:(p,v)=>send('PUT',p,v),del:p=>send('DELETE',p)};
+}
+function deviceStore(){
+  const K='guessgame',load=()=>{try{const t=JSON.parse(localStorage.getItem(K))||{};S={game:t.game||null,players:t.players||{},wins:t.wins||{}}}catch{}};
+  const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}changed()};
+  const put=(p,v)=>{load();const[a,b]=p.split('/');if(b){S[a]={...S[a]};if(v)S[a][b]=v;else delete S[a][b]}else S[a]=v;save()};
+  addEventListener('storage',e=>{if(e.key===K){load();changed()}});
+  load();setTimeout(changed);
+  return{set:async(p,v)=>put(p,v),del:async p=>put(p,null)};
+}
+async function connect(){
+  let db=null;
+  if(DB_URL&&!(window.claude&&claude.use)){$('net').textContent='กำลังเชื่อมต่อห้องเกม…';store=firebaseStore(DB_URL);if(location.protocol.startsWith('http'))showQR(location.href.split(/[?#]/)[0]);return}
+  $('nav').hidden=false;
+  if(window.claude&&claude.use){const t=setTimeout(()=>{if(!ready)$('net').textContent='ยังเชื่อมต่อห้องเกมไม่ได้ กำลังลองต่อ…'},10000);db=await claude.use('db').catch(()=>null);clearTimeout(t)}
+  if(db){store=claudeStore(db);$('net').textContent='เล่นสด ทุกจอเห็นพร้อมกัน';showQR(CLAUDE_LINK)}
+  else{store=deviceStore();$('net').textContent='โหมดทดลอง เล่นได้เฉพาะเครื่องนี้'}
+}
+let hasQR=false;
+function showQR(link){try{const q=qrcode(0,'M');q.addData(link);q.make();$('qrbox').innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});hasQR=true}catch{}}
+
+// ---------- reacting to shared changes ----------
+function changed(){
+  const g=roundOf(S.game),i=g&&info(g),first=!ready;ready=true;
+  if(first&&!me&&store.keep!==false){let n='';try{n=localStorage.getItem('guess-name')||''}catch{}if(n&&S.players[keyOf(n)]&&(DB_URL||window.claude))me=n;else $('name').value=$('name').value||n}
+  if(me&&!S.players[keyOf(me)])me='';
+  const turn=g?g.id+g.turns.length:'';
+  if(turn!==lastTurn){lastTurn=turn;turnAt=Date.now()}
+  const spin=g?g.spin||'':'';
+  if(first)lastSpin=spin;
+  else if(spin&&spin!==lastSpin){lastSpin=spin;if(!g.turns.length)runWheel(g.order)}
+  if(spinning&&g&&g.turns.length)stopWheel();
+  const mark=turn+(i&&i.win?'w':'');
+  if(!first&&mark!==shown&&g&&g.turns.length){
+    const t=g.turns[g.turns.length-1];
+    if(i.win){fx('win');confetti()}else if(!t.skip)fx(t.n<i.s?'up':'down');
+    if(!i.win&&i.turn===me&&view()==='play')setTimeout(()=>fx('you'),650);
+  }
+  shown=mark;render();
+}
+
+// ---------- drawing ----------
+$('board').innerHTML=Array.from({length:100},(_,i)=>`<button type="button" data-n="${i+1}" style="--c:${PASTEL[Math.floor(i/10)]}">${i+1}</button>`).join('');
+const cells=[...$('board').children];
+const lineOf=t=>t.skip?`${t.p} ข้าม`:`${t.p} → ${t.n}`;
+function render(){
+  const v=view(),g=roundOf(S.game),i=g&&info(g),who=actor(),all=names(),mine=!!g&&!i.win&&!spinning&&!!who&&who===i.turn&&!busy;
+  const done=results(),over=nextPrize()>PRIZES&&(!g||!!i.win),now=g?g.prize:nextPrize(),total=Math.max(PRIZES,now);
+  document.documentElement.classList.toggle('tv',v==='tv');
+  $('prize').textContent=`รางวัลที่ ${now} / ${total}`;
+  const tried=new Set(g?g.turns.map(t=>t.n):[]);
+  cells.forEach((b,x)=>{
+    const n=x+1,win=!!g&&!!i.win&&n===i.s,cut=!!g&&!win&&(n<i.lo||n>i.hi||!!i.win);
+    b.className=win?'win':(cut?'cut':'')+(tried.has(n)?' hit':'');b.disabled=!mine||cut;
+  });
+  $('board').classList.toggle('mine',mine);
+  const say=[];
+  if(!ready)say.push(el('p','กำลังโหลด…'));
+  else if(!g){say.push(el('p',all.length?`มีผู้เล่น ${all.length} คน`:'ยังไม่มีผู้เล่น'),el('p',all.length?'พร้อมแล้วกดหมุนวงล้อเพื่อสุ่มลำดับ':'กรอกชื่อเพื่อเข้าเล่นก่อน'))}
+  else if(i.win)say.push(el('p',`${i.win.p} ทายถูก!`),el('p',`เลขลับคือ ${i.s}`,'left'),el('p',over?`ได้รางวัลที่ ${g.prize} ครบ ${total} รางวัลแล้ว`:`ได้รางวัลที่ ${g.prize}`));
+  else{
+    const t=g.turns[g.turns.length-1];
+    if(!t)say.push(el('p',`เริ่มรอบที่ ${g.prize}`));
+    else if(t.skip)say.push(el('p',`ข้ามตา ${t.p}`));
+    else say.push(el('p',`${t.p} ทาย → ${t.n}`),el('p',`เลขลับ “${t.n<i.s?'มากกว่า':'น้อยกว่า'}” ${t.n}`));
+    say.push(el('p',`เหลือ ${i.lo} - ${i.hi}`,'left'));
+    const you=v==='play'&&i.turn===me;
+    say.push(el('p',you?'ตาคุณแล้ว!':`ตาของ ${i.turn}`,'turn'+(you?' you':'')));
+  }
+  const sig=say.map(e=>e.className+e.textContent).join('|');
+  if($('say').dataset.sig!==sig){$('say').dataset.sig=sig;$('say').replaceChildren(...say)}
+  $('order').replaceChildren(...(g&&!spinning?g.order.map((n,x)=>el('li',`${x+1}. ${n}`,n===i.turn?'on':'')):all.map(n=>el('li',n))));
+  $('join').hidden=v!=='play'||!ready||!!me;
+  $('gate').hidden=v!=='admin'||admin;
+  $('admin').hidden=v!=='admin'||!admin;
+  $('qr').hidden=v!=='tv'||!hasQR;
+  const boss=isBoss(),can=boss||(v==='play'&&!!me);
+  $('start').hidden=!ready||!can||(over&&!boss)||(!!g&&!i.win)||!all.length||!!spinning;$('start').textContent=over?`เพิ่มรางวัลที่ ${nextPrize()} แล้วเล่นต่อ`:'หมุนวงล้อ';$('start').disabled=busy;
+  $('skip').hidden=!g||!!i.win||!!spinning||!(boss||(can&&i.turn!==me&&Date.now()-turnAt>SKIP_AFTER));
+  if(g&&!i.win)$('skip').textContent=`ข้ามตา ${i.turn}`;
+  $('err').hidden=!error;$('err').textContent=error;
+  if(boss){
+    const list=JSON.stringify([all,g&&g.order]);
+    if($('as').dataset.sig!==list){
+      $('as').dataset.sig=list;const old=$('as').value,opts=[...new Set([...(g?g.order:[]),...all])];
+      $('as').replaceChildren(new Option('คนที่ถึงตา (อัตโนมัติ)',''),...opts.map(n=>new Option(n,n)));
+      $('as').value=opts.includes(old)?old:'';
+      $('people').replaceChildren(...all.map(n=>{const b=el('button',n);b.type='button';twice(b,()=>act(()=>store.del('players/'+keyOf(n))),`เอา ${n} ออก?`);return b}));
+    }
+    $('redo').disabled=!g||busy;
+  }
+  const rounds=[...done].reverse().filter(w=>!g||w.id!==g.id);if(g)rounds.unshift({prize:g.prize,turns:g.turns,name:i.win&&i.win.p});
+  $('hist').replaceChildren(...(rounds.length?rounds.slice(0,10).map(w=>{const p=el('p');p.append(el('b',`รอบที่ ${w.prize}${w.name?` ${w.name} ชนะ`:' กำลังเล่น'}`),document.createElement('br'),(w.turns||[]).map(lineOf).join(', ')||'ยังไม่มีใครทาย');return p}):[el('p','ยังไม่มีประวัติ')]));
+  $('winSum').textContent=`ผู้ได้รางวัล (${done.length})`;
+  $('wins').replaceChildren(...(done.length?done.map(w=>el('p',`รางวัลที่ ${w.prize}  ${w.name}`)):[el('p','ยังไม่มีผู้ได้รางวัล')]));
+  const people=[...new Set([...all,...done.flatMap(w=>w.order)])].map(n=>{const p=done.filter(w=>w.order.includes(n)).length,c=done.filter(w=>w.name===n).length;return[n,p,c,p?Math.round(c/p*100):0]}).sort((a,b)=>b[2]-a[2]||b[3]-a[3]);
+  $('stats').replaceChildren(...people.map(r=>{const tr=el('tr');tr.append(el('td',r[0]),el('td',r[1]),el('td',r[2]),el('td',r[3]+'%'));return tr}));
+}
+// a button that asks once more before acting
+function twice(b,fn,ask){const label=b.textContent;let t=0;b.addEventListener('click',()=>{
+  if(t){clearTimeout(t);t=0;b.textContent=label;b.classList.remove('sure');fn()}
+  else{b.textContent=ask;b.classList.add('sure');t=setTimeout(()=>{t=0;b.textContent=label;b.classList.remove('sure')},4000)}})}
+
+// ---------- wheel ----------
+function drawWheel(list){
+  const n=list.length,pt=a=>[Math.sin(a)*96,-Math.cos(a)*96],ns='http://www.w3.org/2000/svg',mk=(t,a)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+  const out=[mk('circle',{r:99,fill:'#23386b'})];
+  list.forEach((name,k)=>{
+    const a=k/n*2*Math.PI,b=(k+1)/n*2*Math.PI,[x1,y1]=pt(a),[x2,y2]=pt(b);
+    out.push(n===1?mk('circle',{r:96,fill:PASTEL[0]}):mk('path',{d:`M0 0L${x1} ${y1}A96 96 0 ${1/n>.5?1:0} 1 ${x2} ${y2}Z`,fill:PASTEL[k%PASTEL.length],stroke:'#23386b','stroke-width':1.2}));
+    const t=mk('text',{transform:`rotate(${(k+.5)/n*360-90})`,x:88,y:0,'text-anchor':'end','dominant-baseline':'central','font-size':Math.max(5,Math.min(13,150/n)),'font-weight':700,fill:'#23386b'});
+    t.textContent=name.length>11?name.slice(0,10)+'…':name;out.push(t);
+  });
+  out.push(mk('circle',{r:9,fill:'#fff',stroke:'#23386b','stroke-width':2.5}));
+  $('disc').replaceChildren(...out);
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function runWheel(order){
+  const run=spinning=Date.now()+Math.random(),d=$('disc'),left=[...order].sort(),ms=Math.max(450,Math.min(1900,7000/order.length));
+  $('picked').replaceChildren();$('wheel').hidden=false;render();
+  for(const[x,name]of order.entries()){
+    drawWheel(left);d.style.transition='none';d.style.transform='rotate(0deg)';
+    if(left.length>1){
+      d.getBoundingClientRect();
+      d.style.transition=`transform ${ms}ms cubic-bezier(.15,.7,.2,1)`;
+      d.style.transform=`rotate(${(ms>900?1440:720)-(left.indexOf(name)+.5)/left.length*360}deg)`;
+      for(let t=0;t<6;t++)setTimeout(()=>spinning===run&&fx('tick'),ms*(t/6)**1.6);
+      await wait(ms+120);
+    }
+    if(spinning!==run)return;
+    $('picked').append(el('span',`${x+1}. ${name}`));left.splice(left.indexOf(name),1);
+  }
+  await wait(1000);
+  if(spinning===run){stopWheel();turnAt=Date.now();const g=roundOf(S.game);if(g&&info(g).turn===me&&view()==='play')fx('you');render()}
+}
+function stopWheel(){spinning=0;$('wheel').hidden=true}
+function confetti(){for(let k=0;k<70;k++){const b=el('i',null,'bit');b.style.cssText=`left:${Math.random()*100}vw;background:${['#ff7fa8','#ffd23f','#6cc5f5','#8fdc8f','#b79bf0'][k%5]};animation-delay:${Math.random()*1.2}s`;document.body.append(b);setTimeout(()=>b.remove(),4600)}}
+
+// ---------- sound ----------
+let ac=null,fxOn=false,musicOn=false,timer=0,noteAt=0,noteNo=0;
+const audio=()=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();return ac};
+function tone(f,at,len,vol,type='sine'){const o=ac.createOscillator(),v=ac.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(0.0001,at);v.gain.exponentialRampToValueAtTime(vol,at+.015);v.gain.exponentialRampToValueAtTime(.0001,at+len);o.connect(v).connect(ac.destination);o.start(at);o.stop(at+len+.05)}
+function fx(k){
+  if(!fxOn||!ac)return;const t=ac.currentTime;
+  const seq={tick:[[1100,0,.05,.08]],up:[[440,0,.15,.16],[660,.13,.22,.16]],down:[[520,0,.15,.16],[330,.13,.25,.16]],you:[[784,0,.18,.2],[1047,.16,.35,.2]],win:[[523,0,.2,.2],[659,.15,.2,.2],[784,.3,.2,.2],[1047,.45,.7,.24],[1319,.6,.8,.16]]}[k];
+  for(const[f,d,l,v]of seq)tone(f,t+d,l,v,k==='tick'?'square':'triangle');
+}
+const TUNE=[72,0,76,79,0,76,74,0,72,69,0,72,74,0,0,0,69,0,72,76,0,74,72,0,67,69,0,72,72,0,0,0],BASS=[48,45,41,43,45,41,43,48],hz=m=>440*2**((m-69)/12);
+function playMusic(){while(musicOn&&noteAt<ac.currentTime+2.5){const m=TUNE[noteNo%32];if(m){tone(hz(m),noteAt,1.5,.045);tone(hz(m+12),noteAt,.8,.012)}if(noteNo%4===0)tone(hz(BASS[noteNo/4%8]),noteAt,1.7,.03);noteAt+=.36;noteNo++}}
+$('fxBtn').onclick=()=>{fxOn=!fxOn;audio();$('fxBtn').textContent=fxOn?'ปิดเสียง':'เปิดเสียง';$('fxBtn').setAttribute('aria-pressed',fxOn);fx('you')};
+$('muBtn').onclick=()=>{musicOn=!musicOn;audio();$('muBtn').textContent=musicOn?'ปิดเพลง':'เปิดเพลง';$('muBtn').setAttribute('aria-pressed',musicOn);clearInterval(timer);if(musicOn){noteAt=ac.currentTime+.1;playMusic();timer=setInterval(playMusic,500)}};
+
+// ---------- controls ----------
+$('board').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)guess(+b.dataset.n)};
+$('start').onclick=start;$('skip').onclick=skip;
+twice($('redo'),redo,'ยืนยัน Reset ตานี้?');twice($('wipe'),wipe,'ยืนยันลบสถิติและรางวัลทั้งหมด?');
+$('as').onchange=render;
+$('join').onsubmit=async e=>{
+  e.preventDefault();const n=clean($('name').value);
+  if(!n){$('joinMsg').textContent='กรอกชื่อก่อน';return}
+  const exists=!!S.players[keyOf(n)];
+  if(exists&&confirmName!==n){confirmName=n;$('joinMsg').textContent=`มีชื่อ ${n} อยู่แล้ว ถ้าเป็นคุณ กดเข้าเล่นอีกครั้ง ถ้าไม่ใช่ ใช้ชื่ออื่น`;return}
+  if(!exists)await addPlayer(n);
+  if(!error){me=n;$('joinMsg').textContent='';try{localStorage.setItem('guess-name',n)}catch{}}
+  render();
+};
+$('addForm').onsubmit=async e=>{e.preventDefault();const n=clean($('addName').value);if(!n||S.players[keyOf(n)])return;await addPlayer(n);if(!error)$('addName').value=''};
+$('gate').onsubmit=e=>{e.preventDefault();admin=$('pin').value===ADMIN_PIN;$('gateMsg').textContent=admin?'':'รหัสไม่ถูกต้อง';$('pin').value='';render()};
+addEventListener('hashchange',render);
+setInterval(()=>{if(!spinning&&!busy&&$('skip').hidden&&Date.now()-turnAt>SKIP_AFTER)render()},1000);
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>({name:$('name').value,add:$('addName').value,admin}));
+if(hot&&hot.ready)hot.ready(d=>{if(!d)return;if(d.name)$('name').value=d.name;if(d.add)$('addName').value=d.add;if(d.admin)admin=true;render()});
+render();connect();
+}
+</script>
+</body>
+</html>
