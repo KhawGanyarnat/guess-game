@@ -55,6 +55,11 @@ table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:.3rem .
 #admin,#gate,#join{display:grid;gap:.6rem}
 #people{display:flex;flex-wrap:wrap;gap:.4rem}
 #people button{min-height:2.75rem;font-size:.9rem}
+#rounds{display:grid;max-height:40vh;overflow:auto}
+#rounds label,#allRow{display:flex;gap:.6rem;align-items:center;min-height:2.75rem;overflow-wrap:anywhere}
+#wipeBox{display:grid;gap:.4rem;border-top:1px solid #23386b2e;padding-top:.4rem}
+#wipeBox input{width:1.5rem;height:1.5rem;min-height:0;flex:none;margin:0;accent-color:#c3224f}
+#allRow{font-weight:700}
 #qr{text-align:center}#qrbox svg{display:block;width:min(100%,11rem);height:auto;margin:auto}
 .err{color:#a8133f;font-weight:600}
 footer{text-align:center;font-weight:600}
@@ -111,7 +116,9 @@ nav a{color:var(--navy);display:inline-block;padding:.6rem}
   <form id="addForm" class="row"><input id="addName" maxlength="20" placeholder="เพิ่มผู้เล่นที่ไม่มีมือถือ" aria-label="ชื่อผู้เล่นใหม่" autocomplete="off"><button>เพิ่ม</button></form>
   <p>แตะชื่อเพื่อเอาออกจากห้อง</p><div id="people"></div>
   <button id="redo" class="warn" type="button">Reset ตานี้</button>
-  <button id="wipe" class="warn" type="button">Reset ลบประวัติทั้งหมด</button></section>
+  <button id="wipe" class="warn" type="button" aria-expanded="false" aria-controls="wipeBox">Reset ลบประวัติ (เลือกตา)</button>
+  <div id="wipeBox" hidden><label id="allRow"><input id="wipeAll" type="checkbox"><span>ทั้งหมด: ลบทุกตา และลบชื่อผู้เล่นทุกคน</span></label>
+  <div id="rounds"></div><button id="wipeGo" class="warn" type="button">ลบที่เลือก</button></div></section>
  <section id="qr" class="card" hidden><h2>สแกนเข้าเล่น</h2><div id="qrbox"></div></section>
  <details><summary>ประวัติการทาย</summary><div class="body" id="hist"></div></details>
  <details><summary id="winSum">ผู้ได้รางวัล</summary><div class="body" id="wins"></div></details>
@@ -160,7 +167,7 @@ function results(){
   if(i&&i.win&&!r.some(w=>w.id===g.id))r.push(winDoc(g,i));
   return r.sort((a,b)=>a.prize-b.prize);
 }
-const nextPrize=()=>{const g=roundOf(S.game);return Math.max(0,g&&info(g).win?g.prize:0,...results().map(w=>w.prize))+1};
+const nextPrize=()=>{const had=new Set(results().map(w=>w.prize));let n=1;while(had.has(n))n++;return n}; // ตาที่ถูกลบจะถูกเล่นใหม่ก่อน
 const actor=()=>{if(view()==='tv')return'';if(view()==='admin'){const g=roundOf(S.game);return!admin?'':$('as').value||(g?info(g).turn:'')}return me};
 
 async function act(fn){
@@ -190,10 +197,11 @@ const redo=()=>act(async()=>{
   if(info(g).win)await store.del('wins/w'+g.prize);
   await store.set('game',{...g,id:uid(),turns:[],at:Date.now()});
 });
-const wipe=()=>act(async()=>{
-  const g=roundOf(S.game);
-  if(g&&info(g).win)await store.del('game');else if(g)await store.set('game',{...g,prize:1});
-  for(const k of Object.keys(S.wins))await store.del('wins/'+k);
+// ลบเฉพาะตาที่เลือก (เก็บชื่อผู้เล่นไว้) หรือลบทั้งหมดรวมชื่อผู้เล่น
+const wipe=(all,ids)=>act(async()=>{
+  const g=roundOf(S.game),keys=Object.keys(S.wins).filter(k=>all||ids.has(S.wins[k]&&S.wins[k].id)),people=all?Object.keys(S.players):[];
+  if(S.game&&(all||(g&&ids.has(g.id))))await store.del('game');
+  await Promise.all([...keys.map(k=>store.del('wins/'+k)),...people.map(k=>store.del('players/'+k))]);
 });
 const addPlayer=n=>act(()=>store.set('players/'+keyOf(n),{name:n,at:Date.now()}));
 
@@ -259,7 +267,7 @@ function changed(){
   const spin=g?g.spin||'':'';
   if(first)lastSpin=spin;
   else if(spin&&spin!==lastSpin){lastSpin=spin;if(!g.turns.length)runWheel(g.order)}
-  if(spinning&&g&&g.turns.length)stopWheel();
+  if(spinning&&(!g||g.turns.length))stopWheel();
   const mark=turn+(i&&i.win?'w':'');
   if(!first&&mark!==shown&&g&&g.turns.length){
     const t=g.turns[g.turns.length-1];
@@ -275,7 +283,7 @@ const cells=[...$('board').children];
 const lineOf=t=>t.skip?`${t.p} ข้าม`:`${t.p} → ${t.n}`;
 function render(){
   const v=view(),g=roundOf(S.game),i=g&&info(g),who=actor(),all=names(),mine=!!g&&!i.win&&!spinning&&!!who&&who===i.turn&&!busy;
-  const done=results(),over=nextPrize()>PRIZES&&(!g||!!i.win),now=g?g.prize:nextPrize(),total=Math.max(PRIZES,now);
+  const done=results(),over=nextPrize()>PRIZES&&(!g||!!i.win),now=g?g.prize:nextPrize(),total=Math.max(PRIZES,now,...done.map(w=>w.prize));
   document.documentElement.classList.toggle('tv',v==='tv');
   $('prize').textContent=`รางวัลที่ ${now} / ${total}`;
   const tried=new Set(g?g.turns.map(t=>t.n):[]);
@@ -318,6 +326,7 @@ function render(){
       $('people').replaceChildren(...all.map(n=>{const b=el('button',n);b.type='button';twice(b,()=>act(()=>store.del('players/'+keyOf(n))),`เอา ${n} ออก?`);return b}));
     }
     $('redo').disabled=!g||busy;
+    drawWipe(g,i,done,all);
   }
   const rounds=[...done].reverse().filter(w=>!g||w.id!==g.id);if(g)rounds.unshift({prize:g.prize,turns:g.turns,name:i.win&&i.win.p});
   $('hist').replaceChildren(...(rounds.length?rounds.slice(0,10).map(w=>{const p=el('p');p.append(el('b',`รอบที่ ${w.prize}${w.name?` ${w.name} ชนะ`:' กำลังเล่น'}`),document.createElement('br'),(w.turns||[]).map(lineOf).join(', ')||'ยังไม่มีใครทาย');return p}):[el('p','ยังไม่มีประวัติ')]));
@@ -326,10 +335,27 @@ function render(){
   const people=[...new Set([...all,...done.flatMap(w=>w.order)])].map(n=>{const p=done.filter(w=>w.order.includes(n)).length,c=done.filter(w=>w.name===n).length;return[n,p,c,p?Math.round(c/p*100):0]}).sort((a,b)=>b[2]-a[2]||b[3]-a[3]);
   $('stats').replaceChildren(...people.map(r=>{const tr=el('tr');tr.append(el('td',r[0]),el('td',r[1]),el('td',r[2]),el('td',r[3]+'%'));return tr}));
 }
-// a button that asks once more before acting
-function twice(b,fn,ask){const label=b.textContent;let t=0;b.addEventListener('click',()=>{
-  if(t){clearTimeout(t);t=0;b.textContent=label;b.classList.remove('sure');fn()}
-  else{b.textContent=ask;b.classList.add('sure');t=setTimeout(()=>{t=0;b.textContent=label;b.classList.remove('sure')},4000)}})}
+// a button that asks once more before acting; returns a function that takes the question back
+function twice(b,fn,ask){let t=0,label='';const calm=()=>{if(t){clearTimeout(t);t=0;b.textContent=label;b.classList.remove('sure')}};b.addEventListener('click',()=>{
+  if(t){calm();fn()}
+  else{label=b.textContent;b.textContent=typeof ask==='function'?ask():ask;b.classList.add('sure');t=setTimeout(calm,4000)}});return calm}
+
+// ---------- choosing rounds to delete ----------
+const chosen=new Set();
+function drawWipe(g,i,done,all){
+  if($('wipeBox').hidden)return;
+  const list=done.map(w=>[w.id,`ตาที่ ${w.prize}: ${w.name} ชนะ`]);if(g&&!i.win)list.push([g.id,`ตาที่ ${g.prize}: กำลังเล่นอยู่`]);
+  for(const id of chosen)if(!list.some(r=>r[0]===id)){chosen.delete(id);calmWipe()}
+  const every=$('wipeAll').checked,sig=JSON.stringify(list);
+  if($('rounds').dataset.sig!==sig){
+    $('rounds').dataset.sig=sig;
+    $('rounds').replaceChildren(...(list.length?list.map(([id,text])=>{const l=el('label'),c=el('input');c.type='checkbox';c.value=id;l.append(c,el('span',text));return l}):[el('p','ยังไม่มีตาที่เล่น')]));
+  }
+  for(const c of $('rounds').querySelectorAll('input')){c.checked=every||chosen.has(c.value);c.disabled=every}
+  $('wipeAll').disabled=busy;
+  $('wipeGo').disabled=busy||(every?!list.length&&!all.length:!chosen.size);
+  if(!$('wipeGo').classList.contains('sure'))$('wipeGo').textContent=every?'ลบทั้งหมด':chosen.size?`ลบ ${chosen.size} ตาที่เลือก`:'เลือกตาที่จะลบ';
+}
 
 // ---------- wheel ----------
 function drawWheel(list){
@@ -383,7 +409,10 @@ $('muBtn').onclick=()=>{musicOn=!musicOn;audio();$('muBtn').textContent=musicOn?
 // ---------- controls ----------
 $('board').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)guess(+b.dataset.n)};
 $('start').onclick=start;$('skip').onclick=skip;
-twice($('redo'),redo,'ยืนยัน Reset ตานี้?');twice($('wipe'),wipe,'ยืนยันลบสถิติและรางวัลทั้งหมด?');
+twice($('redo'),redo,'ยืนยัน Reset ตานี้?');
+const calmWipe=twice($('wipeGo'),async()=>{await wipe($('wipeAll').checked,new Set(chosen));if(!error){chosen.clear();$('wipeAll').checked=false}render()},()=>$('wipeAll').checked?'ยืนยันลบทุกตาและชื่อทุกคน?':`ยืนยันลบ ${chosen.size} ตา?`);
+$('wipe').onclick=()=>{calmWipe();const open=$('wipeBox').hidden;$('wipeBox').hidden=!open;$('wipe').setAttribute('aria-expanded',open);chosen.clear();$('wipeAll').checked=false;render()};
+$('wipeBox').onchange=e=>{calmWipe();if(e.target.id!=='wipeAll')e.target.checked?chosen.add(e.target.value):chosen.delete(e.target.value);render()};
 $('as').onchange=render;
 $('join').onsubmit=async e=>{
   e.preventDefault();const n=clean($('name').value);
