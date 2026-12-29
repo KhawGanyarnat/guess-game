@@ -58,7 +58,7 @@ table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:.3rem .
 #qr{text-align:center}#qrbox svg{display:block;width:min(100%,11rem);height:auto;margin:auto}
 .err{color:#a8133f;font-weight:600}
 footer{text-align:center;font-weight:600}
-nav a{color:var(--navy);display:inline-block;padding:.6rem}
+nav{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}nav a{color:var(--navy);background:#fff;border:2.5px solid var(--navy);border-radius:.8rem;padding:.45rem 1rem;text-decoration:none}nav a[aria-current]{background:#ffd95c}
 #wheel{position:fixed;inset:0;z-index:5;background:#bfe6fbf2;display:grid;place-content:center;justify-items:center;gap:1rem;padding:1rem;text-align:center}
 #wheel .rim{position:relative;width:min(76vw,56vh);aspect-ratio:1}
 #wheel svg{width:100%;height:100%;display:block;overflow:visible}
@@ -117,7 +117,7 @@ nav a{color:var(--navy);display:inline-block;padding:.6rem}
  <details><summary id="winSum">ผู้ได้รางวัล</summary><div class="body" id="wins"></div></details>
  <details><summary>สถิติ</summary><div class="body"><table><thead><tr><th>ชื่อ</th><th>เล่น</th><th>ชนะ</th><th>อัตราชนะ</th></tr></thead><tbody id="stats"></tbody></table></div></details>
 </div>
-<footer><nav id="nav" hidden><a href="#play">หน้าผู้เล่น</a><a href="#tv">จอทีวี</a><a href="#admin">แอดมิน</a></nav></footer>
+<footer><nav id="nav"><a href="#play">หน้าผู้เล่น</a><a href="#tv">จอทีวี</a><a href="#admin">แอดมิน</a></nav></footer>
 </main>
 <div id="wheel" hidden><h2>หมุนวงล้อสุ่มลำดับ</h2><div class="rim"><svg id="disc" viewBox="-100 -100 200 200"></svg></div><div id="picked"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -241,7 +241,6 @@ function deviceStore(){
 async function connect(){
   let db=null;
   if(DB_URL&&!(window.claude&&claude.use)){$('net').textContent='กำลังเชื่อมต่อห้องเกม…';store=firebaseStore(DB_URL);if(location.protocol.startsWith('http'))showQR(location.href.split(/[?#]/)[0]);return}
-  $('nav').hidden=false;
   if(window.claude&&claude.use){const t=setTimeout(()=>{if(!ready)$('net').textContent='ยังเชื่อมต่อห้องเกมไม่ได้ กำลังลองต่อ…'},10000);db=await claude.use('db').catch(()=>null);clearTimeout(t)}
   if(db){store=claudeStore(db);$('net').textContent='เล่นสด ทุกจอเห็นพร้อมกัน';showQR(CLAUDE_LINK)}
   else{store=deviceStore();$('net').textContent='โหมดทดลอง เล่นได้เฉพาะเครื่องนี้'}
@@ -277,6 +276,7 @@ function render(){
   const v=view(),g=roundOf(S.game),i=g&&info(g),who=actor(),all=names(),mine=!!g&&!i.win&&!spinning&&!!who&&who===i.turn&&!busy;
   const done=results(),over=nextPrize()>PRIZES&&(!g||!!i.win),now=g?g.prize:nextPrize(),total=Math.max(PRIZES,now);
   document.documentElement.classList.toggle('tv',v==='tv');
+  for(const a of $('nav').children)a.toggleAttribute('aria-current',a.hash==='#'+v);
   $('prize').textContent=`รางวัลที่ ${now} / ${total}`;
   const tried=new Set(g?g.turns.map(t=>t.n):[]);
   cells.forEach((b,x)=>{
@@ -396,7 +396,7 @@ $('join').onsubmit=async e=>{
 };
 $('addForm').onsubmit=async e=>{e.preventDefault();const n=clean($('addName').value);if(!n||S.players[keyOf(n)])return;await addPlayer(n);if(!error)$('addName').value=''};
 $('gate').onsubmit=e=>{e.preventDefault();admin=$('pin').value===ADMIN_PIN;$('gateMsg').textContent=admin?'':'รหัสไม่ถูกต้อง';$('pin').value='';render()};
-addEventListener('hashchange',render);
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 setInterval(()=>{if(!spinning&&!busy&&$('skip').hidden&&Date.now()-turnAt>SKIP_AFTER)render()},1000);
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({name:$('name').value,add:$('addName').value,admin}));
