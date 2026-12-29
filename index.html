@@ -71,6 +71,20 @@ nav a{color:var(--navy);display:inline-block;padding:.6rem}
 #wheel .rim::after{content:"";position:absolute;left:50%;top:-.6rem;transform:translateX(-50%);border:1rem solid #0000;border-top:1.9rem solid #c3224f;border-bottom:0}
 #picked{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;max-width:min(90vw,50rem);min-height:2.2rem;font-weight:700}
 #picked span{background:#fff;border:2px solid var(--navy);border-radius:99px;padding:.1rem .8rem}
+#wheel h2{font-size:1.6rem;margin:0}
+#go,#waitGo{display:none}
+#wheel.done{grid-template-columns:min(92vw,56rem)}
+#wheel.done .rim{display:none}#wheel.done h2{font-size:2.2rem}#wheel.done #go{display:block;width:auto;padding-inline:3rem;font-size:1.5rem}#wheel.done #waitGo{display:block;font-size:1.2rem;font-weight:700}
+#wheel.done #picked{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.6rem;width:100%;max-width:none;max-height:62vh;overflow:auto;padding:.2rem}
+#wheel.done #picked span{font-size:1.5rem;border-width:3px;border-radius:1rem;padding:.4rem 1rem;overflow-wrap:anywhere}
+#wheel.done #picked span:first-child{background:#ffd95c}
+#wheel.done #picked span.me{background:#137a3a;color:#fff}
+.tv #wheel.done h2{font-size:3rem}.tv #wheel.done #picked span{font-size:2.1rem}
+#wheel.done.many{grid-template-columns:94vw}
+#wheel.done.many #picked{grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr));gap:.4rem}
+#wheel.done.many #picked span{font-size:1.1rem;border-width:2px;padding:.2rem .5rem}
+.tv #wheel.done.many #picked{grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));max-height:80vh}
+.tv #wheel.done.many #picked span{font-size:1.45rem;padding:.35rem .6rem}
 .bit{position:fixed;top:-20px;width:12px;height:18px;z-index:6;pointer-events:none;animation:fall 3s linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(700deg)}}
 @media(max-width:759.9px){#side{display:contents}header{order:-2}#join,#gate{order:-1}}
@@ -127,7 +141,7 @@ nav a{color:var(--navy);display:inline-block;padding:.6rem}
 </div>
 <footer><nav id="nav" hidden><a href="#play">หน้าผู้เล่น</a><a href="#tv">จอทีวี</a><a href="#admin">แอดมิน</a></nav></footer>
 </main>
-<div id="wheel" hidden><h2>หมุนวงล้อสุ่มลำดับ</h2><div class="rim"><svg id="disc" viewBox="-100 -100 200 200"></svg></div><div id="picked"></div></div>
+<div id="wheel" hidden><h2 id="wheelTitle">หมุนวงล้อสุ่มลำดับ</h2><div class="rim"><svg id="disc" viewBox="-100 -100 200 200"></svg></div><div id="picked"></div><button id="go" class="main" type="button">เริ่มเกม</button><p id="waitGo">รอแอดมินกดเริ่มเกม</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
 {
@@ -186,7 +200,7 @@ const guess=n=>act(async()=>{
 const isBoss=()=>view()==='admin'&&admin;
 const start=()=>act(async()=>{
   const g=roundOf(S.game),i=g&&info(g),prize=nextPrize();
-  if((g&&!i.win)||(prize>PRIZES&&!isBoss())||!names().length)return;
+  if(!isBoss()||(g&&!i.win)||!names().length)return;
   if(g&&!Object.values(S.wins).some(w=>w&&w.id===g.id))await store.set('wins/w'+g.prize,winDoc(g,i));
   const order=names();
   for(let a=order.length-1;a>0;a--){const b=Math.floor(Math.random()*(a+1));[order[a],order[b]]=[order[b],order[a]]}
@@ -267,8 +281,9 @@ function changed(){
   if(turn!==lastTurn){lastTurn=turn;turnAt=Date.now()}
   const spin=g?g.spin||'':'';
   if(first)lastSpin=spin;
-  else if(spin&&spin!==lastSpin){lastSpin=spin;if(!g.turns.length)runWheel(g.order)}
-  if(spinning&&(!g||g.turns.length))stopWheel();
+  const waiting=!!g&&!g.turns.length&&!g.go,fresh=spin!==lastSpin;lastSpin=spin;  // หมุนแล้ว แต่แอดมินยังไม่กดเริ่มเกม
+  if(waiting&&fresh)runWheel(g.order);else if(waiting&&!spinning){spinning=Date.now()+Math.random();showOrder(g.order)}
+  if(spinning&&!waiting){if(g&&!g.turns.length)endWheel();else stopWheel()}
   const mark=turn+(i&&i.win?'w':'');
   if(!first&&mark!==shown&&g&&g.turns.length){
     const t=g.turns[g.turns.length-1];
@@ -295,7 +310,7 @@ function render(){
   $('board').classList.toggle('mine',mine);$('board').classList.toggle('you',v==='play'&&!!g&&!i.win&&!spinning&&!!me&&i.turn===me);
   const say=[];
   if(!ready)say.push(el('p','กำลังโหลด…'));
-  else if(!g){say.push(el('p',all.length?`มีผู้เล่น ${all.length} คน`:'ยังไม่มีผู้เล่น'),el('p',all.length?'พร้อมแล้วกดหมุนวงล้อเพื่อสุ่มลำดับ':'กรอกชื่อเพื่อเข้าเล่นก่อน'))}
+  else if(!g){say.push(el('p',all.length?`มีผู้เล่น ${all.length} คน`:'ยังไม่มีผู้เล่น'),el('p',all.length?(isBoss()?'พร้อมแล้วกดหมุนวงล้อเพื่อสุ่มลำดับ':'รอแอดมินหมุนวงล้อสุ่มลำดับ'):'กรอกชื่อเพื่อเข้าเล่นก่อน'))}
   else if(i.win)say.push(el('p',`${i.win.p} ทายถูก!`),el('p',`เลขลับคือ ${i.s}`,'left'),el('p',over?`ได้รางวัลที่ ${g.prize} ครบ ${total} รางวัลแล้ว`:`ได้รางวัลที่ ${g.prize}`));
   else{
     const t=g.turns[g.turns.length-1];
@@ -313,8 +328,9 @@ function render(){
   $('gate').hidden=v!=='admin'||admin;
   $('admin').hidden=v!=='admin'||!admin;
   $('qr').hidden=v!=='tv'||!hasQR;
-  const boss=isBoss(),can=boss||(v==='play'&&!!me);
-  $('start').hidden=!ready||!can||(over&&!boss)||(!!g&&!i.win)||!all.length||!!spinning;$('start').textContent=over?`เพิ่มรางวัลที่ ${nextPrize()} แล้วเล่นต่อ`:'หมุนวงล้อ';$('start').disabled=busy;
+  const boss=isBoss();$('wheel').hidden=!spinning||(v==='admin'&&!admin);$('go').hidden=!boss;$('go').disabled=busy;$('waitGo').hidden=boss;
+  const can=boss||(v==='play'&&!!me);
+  $('start').hidden=!ready||!boss||(!!g&&!i.win)||!all.length||!!spinning;$('start').textContent=over?`เพิ่มรางวัลที่ ${nextPrize()} แล้วเล่นต่อ`:'หมุนวงล้อ';$('start').disabled=busy;
   $('skip').hidden=!g||!!i.win||!!spinning||!(boss||(can&&i.turn!==me&&Date.now()-turnAt>SKIP_AFTER));
   if(g&&!i.win)$('skip').textContent=`ข้ามตา ${i.turn}`;
   $('err').hidden=!error;$('err').textContent=error;
@@ -374,7 +390,7 @@ function drawWheel(list){
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function runWheel(order){
   const run=spinning=Date.now()+Math.random(),d=$('disc'),left=[...order].sort(),ms=Math.max(450,Math.min(1900,7000/order.length));
-  $('picked').replaceChildren();$('wheel').hidden=false;render();
+  $('picked').replaceChildren();$('wheel').className='';$('wheelTitle').textContent='หมุนวงล้อสุ่มลำดับ';syncMusic();render();
   for(const[x,name]of order.entries()){
     drawWheel(left);d.style.transition='none';d.style.transform='rotate(0deg)';
     if(left.length>1){
@@ -387,10 +403,18 @@ async function runWheel(order){
     if(spinning!==run)return;
     $('picked').append(el('span',`${x+1}. ${name}`));left.splice(left.indexOf(name),1);
   }
-  await wait(1000);
-  if(spinning===run){stopWheel();turnAt=Date.now();const g=roundOf(S.game);if(g&&info(g).turn===me&&view()==='play')fx('you');render()}
+  await wait(700);
+  if(spinning===run)showOrder(order);
 }
-function stopWheel(){spinning=0;$('wheel').hidden=true}
+// หน้าลำดับการเล่น ค้างไว้ทุกจอจนแอดมินกดเริ่มเกม
+function showOrder(order){
+  $('wheelTitle').textContent='ลำดับการเล่น';$('wheel').className=order.length>8?'done many':'done';
+  $('picked').replaceChildren(...order.map((n,x)=>el('span',`${x+1}. ${n}${n===me&&view()==='play'?' (คุณ)':''}`,n===me&&view()==='play'?'me':'')));
+  syncMusic();render();
+}
+const go=()=>act(async()=>{const g=roundOf(S.game);if(isBoss()&&g&&!g.turns.length&&!g.go)await store.set('game',{...g,go:true})});
+function endWheel(){stopWheel();turnAt=Date.now();const g=roundOf(S.game);if(g&&info(g).turn===me&&view()==='play')fx('you');render()}
+function stopWheel(){spinning=0;syncMusic();render()}
 function confetti(){for(let k=0;k<70;k++){const b=el('i',null,'bit');b.style.cssText=`left:${Math.random()*100}vw;background:${['#ff7fa8','#ffd23f','#6cc5f5','#8fdc8f','#b79bf0'][k%5]};animation-delay:${Math.random()*1.2}s`;document.body.append(b);setTimeout(()=>b.remove(),4600)}}
 
 // ---------- sound ----------
@@ -402,29 +426,37 @@ function fx(k){
   const seq={tick:[[1100,0,.05,.08]],up:[[440,0,.15,.16],[660,.13,.22,.16]],down:[[520,0,.15,.16],[330,.13,.25,.16]],you:[[784,0,.18,.2],[1047,.16,.35,.2]],win:[[523,0,.2,.2],[659,.15,.2,.2],[784,.3,.2,.2],[1047,.45,.7,.24],[1319,.6,.8,.16]]}[k];
   for(const[f,d,l,v]of seq)tone(f,t+d,l,v,k==='tick'?'square':'triangle');
 }
-// เพลงปีใหม่แต่งเอง: 8 ห้อง ห้องละ 8 โน้ต มีเบส คอร์ด กลอง และกระพรวน
-const TUNE=[76,0,79,76,72,0,74,76, 74,0,71,74,79,0,0,0, 72,0,76,72,69,0,72,76, 77,76,74,72,69,0,0,0, 79,0,79,76,84,0,79,0, 83,0,79,74,79,0,0,0, 77,0,81,77,79,77,74,71, 72,0,76,79,84,0,0,0];
-const CHORDS=[[48,0],[43,0],[45,1],[41,0],[48,0],[43,0],[41,0],[48,0]],STEP=.205,hz=m=>440*2**((m-69)/12);
+// เพลงปีใหม่ทำนองดั้งเดิม (ไม่มีลิขสิทธิ์): Jingle Bells ต่อด้วย Auld Lang Syne ห้องละ 8 จังหวะ
+const TUNE=`76.76.76...|76.76.76...|76.79.72..74|76.......|77.77.77..77|77.76.76.76 76|76.74.74.76.|74...79...
+76.76.76...|76.76.76...|76.79.72..74|76.......|77.77.77..77|77.76.76.76 76|79.79.77.74.|72.....67.
+72..72 72.76.|74..72 74.76.|72..72 76.79.|81.....81.|79..76 76.72.|74..72 74.76.|72..69 69.67.|72.....81.
+79..76 76.72.|74..72 74.81.|79..76 76.79.|81.....84.|79..76 76.72.|74..72 74.76.|72..69 69.67.|72.......`.match(/\d\d|\./g).map(x=>+x||0);
+const CHORDS=[48,48,48,48,41,48,43,43, 48,48,48,48,41,48,43,48, 48,43,48,41,48,43,41,48, 48,43,48,41,48,43,41,48],STEP=.15,hz=m=>440*2**((m-69)/12);
 let band=null,hiss=null;
 function shake(at,len,vol,from){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();s.buffer=hiss;f.type='highpass';f.frequency.value=from;v.gain.value=0;v.gain.setValueAtTime(vol,at);v.gain.exponentialRampToValueAtTime(.0001,at+len);s.connect(f).connect(v).connect(band);s.start(at);s.stop(at+len)}
 function kick(at){const o=ac.createOscillator(),v=ac.createGain();o.frequency.setValueAtTime(140,at);o.frequency.exponentialRampToValueAtTime(48,at+.11);v.gain.value=0;v.gain.setValueAtTime(.16,at);v.gain.exponentialRampToValueAtTime(.0001,at+.17);o.connect(v).connect(band);o.start(at);o.stop(at+.2)}
-function playMusic(){while(musicOn&&noteAt<ac.currentTime+2.5){
-  const k=noteNo%64,b=k%8,m=TUNE[k];let[root,minor]=CHORDS[k>>3];if(k>=52&&k<56)root=43;
-  if(m){tone(hz(m),noteAt,.34,.05,'triangle',band);tone(hz(m+12),noteAt,.5,.018,'sine',band)}
-  if(b%4===0){tone(hz(root+(b?7:0)-(b&&root>45?12:0)),noteAt,.34,.09,'triangle',band);kick(noteAt)}
-  if(b%4===2){for(const x of[12,minor?15:16,19])tone(hz(root+x),noteAt,.16,.022,'triangle',band);shake(noteAt,.12,.06,1800)}
-  shake(noteAt,.05,b%2?.022:.035,7000);
+function playMusic(){while(band&&noteAt<ac.currentTime+2.5){
+  const k=noteNo%TUNE.length,b=k%8,m=TUNE[k],root=CHORDS[k>>3];
+  if(m){let n=1;while(n<6&&!TUNE[(k+n)%TUNE.length])n++;const len=Math.max(.3,n*STEP*1.1);tone(hz(m),noteAt,len,.055,'triangle',band);tone(hz(m+12),noteAt,len+.15,.022,'sine',band)}
+  if(b%4===0){tone(hz(root+(b?(root>45?-5:7):0)),noteAt,.28,.09,'triangle',band);kick(noteAt)}
+  if(b%4===2){for(const x of[12,16,19])tone(hz(root+x),noteAt,.14,.022,'triangle',band);shake(noteAt,.1,.05,1800)}
+  shake(noteAt,.05,b%2?.018:.035,7000);
   noteAt+=STEP;noteNo++}}
 function startMusic(){
   if(!hiss){hiss=ac.createBuffer(1,ac.sampleRate/4,ac.sampleRate);const d=hiss.getChannelData(0);for(let x=0;x<d.length;x++)d[x]=Math.random()*2-1}
   band=ac.createGain();band.gain.value=1.7;band.connect(ac.destination);noteNo=0;noteAt=ac.currentTime+.1;playMusic();timer=setInterval(playMusic,500);
 }
-$('fxBtn').onclick=()=>{fxOn=!fxOn;audio();$('fxBtn').textContent=fxOn?'ปิดเสียง':'เปิดเสียง';$('fxBtn').setAttribute('aria-pressed',fxOn);fx('you')};
-$('muBtn').onclick=()=>{musicOn=!musicOn;audio();$('muBtn').textContent=musicOn?'ปิดเพลง':'เปิดเพลง';$('muBtn').setAttribute('aria-pressed',musicOn);clearInterval(timer);if(band){band.disconnect();band=null}if(musicOn)startMusic()};
+// เพลงเล่นเมื่อเปิดเพลงไว้ หรือช่วงหมุนวงล้อถ้าเปิดแค่เสียง
+function syncMusic(){
+  const want=!!ac&&(musicOn||(fxOn&&!!spinning));
+  if(want&&!band)startMusic();else if(!want&&band){clearInterval(timer);band.disconnect();band=null}
+}
+$('fxBtn').onclick=()=>{fxOn=!fxOn;audio();$('fxBtn').textContent=fxOn?'ปิดเสียง':'เปิดเสียง';$('fxBtn').setAttribute('aria-pressed',fxOn);fx('you');syncMusic()};
+$('muBtn').onclick=()=>{musicOn=!musicOn;audio();$('muBtn').textContent=musicOn?'ปิดเพลง':'เปิดเพลง';$('muBtn').setAttribute('aria-pressed',musicOn);syncMusic()};
 
 // ---------- controls ----------
 $('board').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)guess(+b.dataset.n)};
-$('start').onclick=start;$('skip').onclick=skip;
+$('start').onclick=start;$('go').onclick=go;$('skip').onclick=skip;
 twice($('redo'),redo,'ยืนยัน Reset ตานี้?');
 const calmWipe=twice($('wipeGo'),async()=>{await wipe($('wipeAll').checked,new Set(chosen));if(!error){chosen.clear();$('wipeAll').checked=false}render()},()=>$('wipeAll').checked?'ยืนยันลบทุกตาและชื่อทุกคน?':`ยืนยันลบ ${chosen.size} ตา?`);
 $('wipe').onclick=()=>{calmWipe();const open=$('wipeBox').hidden;$('wipeBox').hidden=!open;$('wipe').setAttribute('aria-expanded',open);chosen.clear();$('wipeAll').checked=false;render()};
