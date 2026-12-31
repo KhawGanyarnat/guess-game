@@ -20,7 +20,7 @@ h2{font-size:1.15rem;margin:0 0 .5rem}
 p{margin:0}
 #prize{background:var(--navy);color:#fff;font-weight:700;border-radius:99px;padding:.25rem .9rem}
 #net{flex:1 1 100%;font-size:.88rem}
-.tools{display:flex;gap:.5rem}
+.tools{display:flex;flex-wrap:wrap;gap:.5rem}
 .card,details{background:var(--card);border:3px solid var(--navy);border-radius:1.2rem;padding:.9rem 1rem}
 button,input,select{font:600 1rem Mali,"Leelawadee UI",sans-serif;color:var(--navy);min-height:2.75rem;border:2.5px solid var(--navy);border-radius:.8rem;padding:.2rem .9rem;background:#fff}
 input,select{width:100%;font-size:max(16px,1rem)}
@@ -115,7 +115,7 @@ nav a{color:var(--navy);display:inline-block;padding:.6rem}
 </svg>
 <main>
 <header><h1>เกม ทายซิ! เลขอะไรเอ่ย</h1><span id="prize">รางวัลที่ 1 / 60</span>
-<div class="tools"><button id="fxBtn" type="button" aria-pressed="false">เปิดเสียง</button><button id="muBtn" type="button" aria-pressed="false">เปิดเพลง</button></div>
+<div class="tools"><button id="fxBtn" type="button" aria-pressed="false">เปิดเสียง</button><button id="muBtn" type="button" aria-pressed="false">เปิดเพลง</button><button id="fullBtn" type="button" hidden>เต็มจอ</button></div>
 <p id="net" role="status">กำลังเชื่อมต่อ…</p></header>
 <div id="left"><section id="board" class="card" aria-label="เลข 1 ถึง 100"></section></div>
 <div id="side">
@@ -461,6 +461,12 @@ function syncMusic(){
 }
 $('fxBtn').onclick=()=>{fxOn=!fxOn;audio();$('fxBtn').textContent=fxOn?'ปิดเสียง':'เปิดเสียง';$('fxBtn').setAttribute('aria-pressed',fxOn);fx('you');syncMusic()};
 $('muBtn').onclick=()=>{musicOn=!musicOn;audio();$('muBtn').textContent=musicOn?'ปิดเพลง':'เปิดเพลง';$('muBtn').setAttribute('aria-pressed',musicOn);syncMusic()};
+
+// ---------- full screen (button stays hidden where the browser can't, e.g. iPhone) ----------
+const page=document.documentElement,fullNow=()=>document.fullscreenElement||document.webkitFullscreenElement;
+$('fullBtn').hidden=!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+$('fullBtn').onclick=async()=>{try{await(fullNow()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(page.requestFullscreen||page.webkitRequestFullscreen).call(page))}catch{}};
+for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,()=>{$('fullBtn').textContent=fullNow()?'ออกจากเต็มจอ':'เต็มจอ'});
 
 // ---------- controls ----------
 $('board').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)guess(+b.dataset.n)};
