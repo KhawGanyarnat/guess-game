@@ -197,13 +197,19 @@ const guess=n=>act(async()=>{
   await store.set('game',next);
   if(j.win)await store.set('wins/w'+g.prize,winDoc(next,j));
 });
+// สุ่มลำดับ: คนที่รอนานสุด (ยังไม่ได้ทายในตาก่อนๆ) อยู่หน้า คนที่รอเท่ากันสุ่มกันเอง ผู้ชนะตาล่าสุดอยู่ท้ายสุด
+function drawOrder(){
+  const order=names(),past=results().sort((a,b)=>b.at-a.at);
+  for(let a=order.length-1;a>0;a--){const b=Math.floor(Math.random()*(a+1));[order[a],order[b]]=[order[b],order[a]]}
+  const waited=n=>{if(past.length&&past[0].name===n)return-1;const k=past.findIndex(w=>(w.turns||[]).some(t=>t&&t.p===n));return k<0?past.length:k};
+  return order.map(n=>[n,waited(n)]).sort((a,b)=>b[1]-a[1]).map(r=>r[0]);
+}
 const isBoss=()=>view()==='admin'&&admin;
 const start=()=>act(async()=>{
   const g=roundOf(S.game),i=g&&info(g),prize=nextPrize();
   if(!isBoss()||(g&&!i.win)||!names().length)return;
   if(g&&!Object.values(S.wins).some(w=>w&&w.id===g.id))await store.set('wins/w'+g.prize,winDoc(g,i));
-  const order=names();
-  for(let a=order.length-1;a>0;a--){const b=Math.floor(Math.random()*(a+1));[order[a],order[b]]=[order[b],order[a]]}
+  const order=drawOrder();
   await store.set('game',{id:uid(),spin:uid(),prize,order,turns:[],at:Date.now()});
 });
 const skip=()=>act(async()=>{const g=roundOf(S.game);if(!g)return;const i=info(g);if(!i.win)await store.set('game',{...g,turns:[...g.turns,{p:i.turn,skip:true}]})});
