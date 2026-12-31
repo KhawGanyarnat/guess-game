@@ -197,12 +197,14 @@ const guess=n=>act(async()=>{
   await store.set('game',next);
   if(j.win)await store.set('wins/w'+g.prize,winDoc(next,j));
 });
-// สุ่มลำดับ: คนที่รอนานสุด (ยังไม่ได้ทายในตาก่อนๆ) อยู่หน้า คนที่รอเท่ากันสุ่มกันเอง ผู้ชนะตาล่าสุดอยู่ท้ายสุด
+// สุ่มลำดับ: คะแนน = จำนวนตาที่รอ - จำนวนครั้งที่ชนะ มากกว่าอยู่หน้า เท่ากันสุ่มกันเอง ผู้ชนะตาล่าสุดอยู่ท้ายสุด
+// 9 คนขึ้นไปสลับกันเองในกลุ่ม 8 คนแรก (ไม่รวมผู้ชนะตาล่าสุด) เพราะคนที่ 1-3 แทบไม่มีโอกาสทายถูก ถ้าไม่สลับคนที่ยังไม่ชนะจะติดอยู่ตรงนั้น
+function shuffle(a){for(let x=a.length-1;x>0;x--){const y=Math.floor(Math.random()*(x+1));[a[x],a[y]]=[a[y],a[x]]}return a}
 function drawOrder(){
-  const order=names(),past=results().sort((a,b)=>b.at-a.at);
-  for(let a=order.length-1;a>0;a--){const b=Math.floor(Math.random()*(a+1));[order[a],order[b]]=[order[b],order[a]]}
-  const waited=n=>{if(past.length&&past[0].name===n)return-1;const k=past.findIndex(w=>(w.turns||[]).some(t=>t&&t.p===n));return k<0?past.length:k};
-  return order.map(n=>[n,waited(n)]).sort((a,b)=>b[1]-a[1]).map(r=>r[0]);
+  const past=results().sort((a,b)=>b.at-a.at),last=past.length?past[0].name:'';
+  const score=n=>{const k=past.findIndex(w=>(w.turns||[]).some(t=>t&&t.p===n));return(k<0?past.length:k)-past.filter(w=>w.name===n).length};
+  const order=shuffle(names()).map(n=>[n,n===last?-Infinity:score(n)]).sort((a,b)=>b[1]-a[1]||0).map(r=>r[0]);
+  return order.length<9?order:[...shuffle(order.slice(0,8)),...order.slice(8)];
 }
 const isBoss=()=>view()==='admin'&&admin;
 const start=()=>act(async()=>{
@@ -477,7 +479,7 @@ $('join').onsubmit=async e=>{
   if(!error){me=n;$('joinMsg').textContent='';try{localStorage.setItem('guess-name',n)}catch{}}
   render();
 };
-$('addForm').onsubmit=async e=>{e.preventDefault();const n=clean($('addName').value);if(!n||S.players[keyOf(n)])return;await addPlayer(n);if(!error)$('addName').value=''};
+$('addForm').onsubmit=async e=>{e.preventDefault();const n=clean($('addName').value);if(!n||busy||S.players[keyOf(n)])return;await addPlayer(n);if(!error)$('addName').value=''};
 $('gate').onsubmit=e=>{e.preventDefault();admin=$('pin').value===ADMIN_PIN;$('gateMsg').textContent=admin?'':'รหัสไม่ถูกต้อง';$('pin').value='';render()};
 addEventListener('hashchange',render);
 setInterval(()=>{if(!spinning&&!busy&&$('skip').hidden&&Date.now()-turnAt>SKIP_AFTER)render()},1000);
